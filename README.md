@@ -2,6 +2,19 @@
 
 ### *An add-on for [wess_hmm](https://github.com/kratu/wess_hmm)*
 
+A live terminal dashboard for intraday index futures (NIFTY by default) that
+answers a simple question: **is today's market structure clean enough to trust?**
+
+Regime models tell you *what* the market is doing right now. This dashboard tracks
+*how consistently* it has been doing it across the session. It condenses persistence,
+stability, entropy and flip activity into one number, the
+**Market Structure Coherence Score (MCS)**. It then maps that score to a band that a
+strategy engine can act on: trade with full confidence, apply soft constraints, or
+stand aside.
+
+It pulls live bars from [OpenAlgo](https://openalgo.in), refreshes on a schedule
+and only prints to the terminal. It never places orders.
+
 > **Requires wess_hmm.** This project does not include a regime model. It uses the
 > hybrid HMM + Wasserstein inference engine and trained models from
 > [wess_hmm](https://github.com/kratu/wess_hmm), and adds a second layer on top.
@@ -66,7 +79,7 @@ your-folder/
 
 ```bash
 git clone https://github.com/kratu/wess_hmm.git
-git clone <this repo> market_coherence_dashboard
+git clone https://github.com/kratu/market_coherence_dashboard.git
 
 cd market_coherence_dashboard
 pip install -r ../wess_hmm/requirements.txt
