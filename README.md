@@ -207,6 +207,29 @@ mcs/regime_metrics.py MCS pipeline and dashboard rendering
 
 ---
 
+## Limitations
+
+**Regime classification looks backward.** Every regime label, and so every MCS
+reading, is built from bars that have already closed. The dashboard describes how
+the market *has been* behaving. It can't predict what the market will do next, and
+it can't see a regime change until that change shows up in the data. Treat a
+reading as context for your decisions, not as a forecast or a trade signal.
+
+This lag shows up in a few practical ways:
+
+- **Shifts are confirmed late.** A new regime has to last long enough to outweigh
+  the session's history before the scores move. Sharp reversals, and news-driven
+  moves especially, will often be over before the band changes.
+- **Updates are periodic.** The MCS refreshes every 3 minutes, so between runs the
+  dashboard can show a state that's out of date.
+- **The open is thin.** Just after 09:15 there are too few bars for reliable
+  scores, and early readings can swing sharply.
+- **It's only as good as wess_hmm.** If the underlying regime model mislabels the
+  market, for example after market conditions drift from its training data, the
+  MCS inherits those errors.
+
+---
+
 ## Intended Use
 
 This repository is meant for **quantitative research, algorithmic experimentation
