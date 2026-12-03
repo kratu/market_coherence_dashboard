@@ -1,0 +1,129 @@
+# Market Coherence Dashboard
+
+### *An add-on for [wess_hmm](https://github.com/kratu/wess_hmm)*
+
+> **Requires wess_hmm.** This project does not include a regime model. It uses the
+> hybrid HMM + Wasserstein inference engine and trained models from
+> [wess_hmm](https://github.com/kratu/wess_hmm), and adds a second layer on top.
+
+---
+
+## What it adds
+
+wess_hmm labels each bar of the session as **Trending**, **Range**, **Choppy** or
+**Transitional**. A label on its own doesn't tell you whether the session has been
+*coherent*. A morning that keeps flipping between Trending-Up and Trending-Down is
+very different from one that trended cleanly for two hours.
+
+The Market Coherence Dashboard scores that coherence. From the regime sequence it
+computes:
+
+| Layer | Metrics |
+|---|---|
+| Structural | trend persistence, stability ratio, regime bias, normalised entropy, transition rate, directional persistence |
+| Micro / tape | micro-coherence, fast entropy, flip density, price-flip density |
+| Opportunity vs risk | TOI (trend opportunity index), NRI (noise risk index), RTRI |
+
+These combine into the **Market Structure Coherence Score (MCS)**, from −1 to +1,
+which maps to an engine band:
+
+| MCS | Band | Meaning |
+|---|---|---|
+| > +0.40 | `TREND_CONFIDENT` | coherent structure, full logic |
+| −0.40 … +0.40 | `BALANCED` | mixed structure, soft constraints |
+| < −0.40 | `DEFENSIVE` | incoherent structure, no entries |
+
+## Sample output
+
+```
+✲✦▾ Hybrid Wasserstein + HMM Regime Inference:          ← from wess_hmm
+Time          Regime         Direction              Duration
+09:15–09:35   Transitional   Neutral →        25m █████░░░░░
+10:30–11:30   Trending       Up ↑             65m ██████████
+...
+                  MARKET COHERENCE MATRIX (DASHBOARD - MCS v2.2)   ← this add-on
+ STRUCTURAL LAYER                             MICRO / TAPE
+ Persistence        : ████████▒     +0.72     Micro-Coherence     : ███████       +0.59
+ Stability Ratio    : ███████▓      +0.65     Entropy-fast        : ████▓          0.40
+ ...
+ MCS Final           :  +0.38 (MarketRegimeBand.BALANCED)
+ Confidence         : ██████▓        56%
+
+Latest regime: Trending-Down
+Regime : Trending-Down → proceed with trend strategy
+✦ Engine: Balanced. Soft Constraints.
+```
+
+## Setup
+
+Clone both projects side by side:
+
+```
+your-folder/
+  wess_hmm/                    ← https://github.com/kratu/wess_hmm
+  market_coherence_dashboard/  ← this project
+```
+
+```bash
+git clone https://github.com/kratu/wess_hmm.git
+git clone <this repo> market_coherence_dashboard
+
+cd market_coherence_dashboard
+pip install -r ../wess_hmm/requirements.txt
+pip install -r requirements.txt
+
+cp .env.example .env           # add your OpenAlgo API key
+python run_metrics.py
+```
+
+If wess_hmm lives somewhere else, set `WESS_HMM_PATH` in `.env`. If it can't be
+found, the dashboard stops at startup and tells you where it looked.
+
+## Configuration (`.env`)
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `OPENALGO_API_KEY` | — | OpenAlgo API key (same name as in wess_hmm) |
+| `OPENALGO_API_HOST` | `http://127.0.0.1:5000` | OpenAlgo host |
+| `WESS_HMM_PATH` | `../wess_hmm` | path to your wess_hmm clone |
+| `SYMBOL` | `NIFTY` | underlying; the nearest futures contract is resolved at startup |
+| `FUT_SYMBOL` | — | optional fixed contract, e.g. `NIFTY29DEC26FUT` |
+
+## How it runs
+
+`run_metrics.py` follows the same layout as wess_hmm's `usage_example.py`:
+
+- `regime_inference()` runs every **180 s**. It fetches today's futures bars from
+  OpenAlgo, runs the wess_hmm model, computes the MCS and prints the dashboard.
+- `core_step()` runs every **35 s**. It reads the latest regime and MCS band and
+  prints the routing decision.
+
+Bar size adapts through the session: 1-minute bars until 10:30, 1-minute bars
+resampled to 3 minutes until 11:20, then 5-minute bars.
+
+### Choppy override
+
+In a Choppy regime, `core_step()` can defer to the MCS band when momentum is
+strongly accelerating. The momentum readings come from a separate engine that is
+**not** part of this project, so out of the box a Choppy regime always holds. To use
+the override, put objects with `score`, `n_readings`, `accelerating`,
+`slope_decel` and `micro_flat` attributes into `order_mgr.state["_last_uni_momentum"]`,
+or an object with a `score` attribute into `order_mgr.state["_last_adx_momentum"]`.
+
+## Project layout
+
+```
+run_metrics.py        scheduler + regime decision printout (start here)
+config.py             reads settings from the environment / .env
+mcs/_wess.py          finds and imports wess_hmm
+mcs/regime_metrics.py MCS pipeline and dashboard rendering
+```
+
+## Disclaimer
+
+For educational and research purposes only. Not financial advice. This
+dashboard places no orders.
+
+## License
+
+Apache 2.0, the same as wess_hmm.

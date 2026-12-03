@@ -1,0 +1,8 @@
+# Install wess_hmm's own requirements first:
+#   pip install -r ../wess_hmm/requirements.txt
+openalgo
+apscheduler>=3.10
+pandas>=2.2.0
+numpy>=1.26.0
+pytz>=2024.1
+python-dotenv>=1.0
