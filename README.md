@@ -69,6 +69,55 @@ Regime : Trending-Down → proceed with trend strategy
 ✦ Engine: Balanced. Soft Constraints.
 ```
 
+## Reading the dashboard
+
+Each line of the Market Coherence Matrix in one sentence. Signed values (`+0.72`)
+run from −1 to +1, and unsigned values (`0.40`) run from 0 to 1.
+
+**Structural layer** (the whole session's regime sequence)
+
+| Term | What it tells you |
+|---|---|
+| Persistence | How often the market stays in the same regime from one bar to the next, discounted for noise. Higher means cleaner, more continuous regimes. |
+| Stability Ratio | Time in stable trending regimes vs. unstable ones (Choppy, Transitional). Positive means trend time dominates. |
+| Regime Bias | Average regime score across the session (Trending-Up +1, Trending-Down −0.8, Range 0, Transitional −0.6, Choppy −0.7). Shows which way, and how cleanly, the session leans. |
+| Entropy (norm) | How mixed the regime labels are. 0 = one regime all session, 1 = every regime equally common. |
+| Transition Rate | Share of bars where the regime changes. Lower is calmer. |
+| Dir Persistence | Within trending bars, how consistently the direction (up/down) holds. |
+
+**Micro / tape** (the most recent bars only)
+
+| Term | What it tells you |
+|---|---|
+| Micro-Coherence | Short-term version of the structural score: how orderly the latest stretch of regimes is. |
+| Entropy-fast | Regime mix over the recent window, counting up- and down-trends separately. High means the tape is jumping between states. |
+| Flip Density | How often the regime label flips in the recent window. |
+| Price Flip Density | How often price itself reverses bar to bar (up, down, up…). This one comes from closes, not regime labels. |
+| RTRI (risk) | Regime Transition Risk Index: the average of Entropy-fast and Flip Density. It shows how likely the current regime is to break. |
+| Dir Flip Density | How often trending bars switch between up and down. |
+
+**Opportunity vs. risk**
+
+| Term | What it tells you |
+|---|---|
+| TOI (Opportunity) | Trend Opportunity Index. It combines the MCS, micro-coherence and slope agreement, minus transition risk. Higher means better conditions for trend trades. |
+| Structural Score | The weighted blend of the structural layer before it's combined with the micro layer. |
+| Slope Coherence | Whether long, fast and micro price slopes point the same way. It reads 0 unless your own code supplies slope values. |
+| NRI (Noise Risk) | Noise Risk Index: one score that combines all the noise and flip measures. Higher means whipsaw risk. |
+| Noise Fraction | Share of the session's instability that a strategy would actually feel (Choppy and Transitional time, flips, entropy). |
+| Flip Intensity | Directional flips weighted by how short the trend segments are. Frequent, short-lived reversals score highest. |
+
+**Summary**
+
+| Term | What it tells you |
+|---|---|
+| MCS Final | Market Structure Coherence Score: the structural and micro layers combined, with caps applied when the tape is hostile. It sets the band. |
+| Trend Frac | Share of the whole session spent in a Trending regime. |
+| Recent Trend (30) | Same idea over the last 30 samples, weighted toward the newest. |
+| Δ MCS / Δ Micro / Δ EntFast | Change since the previous refresh, so you can see whether things are improving or getting worse. |
+| Routing Verdict | The resulting band: `TREND_CONFIDENT`, `BALANCED` or `DEFENSIVE`. |
+| Confidence | How tradable the session is (not a directional call). It's the MCS rescaled to 0–100%, reduced by the noise fraction. |
+
 ## Setup
 
 Clone both projects side by side:
