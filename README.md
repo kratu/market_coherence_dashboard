@@ -15,6 +15,8 @@ stand aside.
 It pulls live bars from [OpenAlgo](https://openalgo.in), refreshes on a schedule
 and only prints to the terminal. It never places orders.
 
+![Market Coherence Matrix: terminal dashboard showing structural, micro, opportunity and risk metrics with the final MCS and routing band](mcs_dashboard_cover.png)
+
 > **Requires wess_hmm.** This project does not include a regime model. It uses the
 > hybrid HMM + Wasserstein inference engine and trained models from
 > [wess_hmm](https://github.com/kratu/wess_hmm), and adds a second layer on top.
@@ -102,6 +104,28 @@ found, the dashboard stops at startup and tells you where it looked.
 | `SYMBOL` | `NIFTY` | underlying; the nearest futures contract is resolved at startup |
 | `FUT_SYMBOL` | — | optional fixed contract, e.g. `NIFTY29DEC26FUT` |
 
+## Usage
+
+Start your OpenAlgo server, then from the project folder run:
+
+```bash
+python run_metrics.py
+```
+
+At startup the script resolves the futures contract (e.g. `NIFTY29DEC26FUT`),
+runs one inference pass straight away, and then keeps refreshing on a schedule.
+Run it during market hours (09:15–15:30 IST). Press `Ctrl+C` to stop.
+
+Early in the session the first passes may report a feature warm-up while bars
+accumulate. That's expected. The MCS dashboard appears once there's enough data.
+
+### Using the MCS in your own strategy
+
+`run_metrics.py` is also a template. The latest result lives in
+`mcs.regime_metrics.regime_state.last_result`, and its `band` field holds a
+`MarketRegimeBand`. Replace the `print` calls in `core_step()` with your own
+entry logic, for example skipping new entries when the band is `DEFENSIVE`.
+
 ## How it runs
 
 `run_metrics.py` follows the same layout as wess_hmm's `usage_example.py`:
@@ -132,11 +156,75 @@ mcs/_wess.py          finds and imports wess_hmm
 mcs/regime_metrics.py MCS pipeline and dashboard rendering
 ```
 
-## Disclaimer
+---
 
-For educational and research purposes only. Not financial advice. This
-dashboard places no orders.
+## Intended Use
 
-## License
+This repository is meant for **quantitative research, algorithmic experimentation
+and educational use**. It's a framework for exploring regime-aware trading and how
+coherent market structure is within a session. It's a display tool, not a
+production trading signal generator, and it places no orders.
 
-Apache 2.0, the same as wess_hmm.
+---
+
+## Common Issues
+
+- **`wess_hmm was not found`**: clone [wess_hmm](https://github.com/kratu/wess_hmm)
+  next to this project, or set `WESS_HMM_PATH` in `.env` to its folder. The error
+  lists the paths it checked.
+- **`data/regime_*.pkl is missing`**: your wess_hmm clone has no trained models.
+  Re-clone it, or train them with `hybrid_wes_hmm_trainer.py`.
+- **`ModuleNotFoundError`** for packages such as `hmmlearn`: install wess_hmm's
+  requirements as well as this project's (`pip install -r ../wess_hmm/requirements.txt`).
+- **`Could not fetch futures expiries`**: make sure the OpenAlgo server is running,
+  `OPENALGO_API_KEY` is set to your key and `SYMBOL` is valid. You can also set
+  `FUT_SYMBOL` directly to skip the lookup.
+- **`No Data Received`**: the market is closed, or today is a market holiday. The
+  dashboard only uses today's intraday bars.
+- **`Feature warmup` messages** right after the open are normal. The dashboard
+  fills in once enough bars have built up.
+
+---
+
+## Legal Disclaimer
+
+```
+DISCLAIMER
+
+This repository and all associated code, documentation, and examples
+are provided strictly for educational, research, and training purposes.
+
+The author makes no warranty regarding accuracy, completeness,
+reliability, or fitness for any trading or financial application.
+
+All trading decisions are made at your own risk. The author
+assumes no liability for any financial loss, damage, or misuse.
+
+This project does not constitute financial advice or an invitation to trade.
+Users are responsible for verifying correctness, suitability, and regulatory compliance.
+```
+
+---
+
+## Citation
+
+If you use this project, please cite it together with the regime model it builds on:
+
+> **Market Coherence Dashboard: Market Structure Coherence Score (MCS) for Hybrid Regime Inference (2026)**
+> [https://github.com/kratu/market_coherence_dashboard](https://github.com/kratu/market_coherence_dashboard)
+
+> **Hybrid Regime Inference: A Probabilistic-Distributional Model for Market Structure Detection (2025)**
+> [https://github.com/kratu/wess_hmm](https://github.com/kratu/wess_hmm)
+
+---
+
+## Author & License
+
+Developed by **Jeevan Jonas**
+Artist · UX · Quant Designer
+
+[![License: Apache-2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
+
+© 2026 Jeevan Jonas. Licensed under the Apache License, Version 2.0.
+You may use, modify and distribute this software under the terms of the Apache 2.0 License.
+Open source and suitable for research, education and derivative development, the same as wess_hmm.
