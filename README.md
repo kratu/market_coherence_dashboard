@@ -185,7 +185,8 @@ entry logic, for example skipping new entries when the band is `DEFENSIVE`.
   prints the routing decision.
 
 Bar size adapts through the session: 1-minute bars until 10:30, 1-minute bars
-resampled to 3 minutes until 11:20, then 5-minute bars.
+resampled to 3 minutes until 11:20, then 5-minute bars. This is a workaround for 
+the limitation of the no inference in the first market hour due to low data.
 
 ### Choppy override
 
